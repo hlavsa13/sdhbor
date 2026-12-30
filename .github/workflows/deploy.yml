@@ -1,4 +1,4 @@
-name: Nahrání na Wedos
+name: Kasa - nahrání na VEDOS
 
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Ověří přihlášení a že účet vede do složky hlavního webu
+      # Ověří přihlášení a že účet vede do složky kasy
       - name: Kontrola SFTP
         env:
           SFTP_KEY: ${{ secrets.SFTP_KEY }}
@@ -36,12 +36,12 @@ jobs:
           set net:timeout 30
           set sftp:auto-confirm no
           set sftp:connect-program "ssh -a -x -i $HOME/.ssh/web -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/web_hosts"
-          open -p 22 -u w1132809-zee24e3abe3-web, sftp://sftp.vedos.hosting
+          open -p 22 -u w1132809-zee24e3abe3-kasa, sftp://sftp.vedos.hosting
           LFTP
           (cat ~/sftp.lftp; echo "cls -1a") > ~/check.lftp
           lftp -f ~/check.lftp > ~/remote.txt
-          for f in index.html clenove.html; do
-            grep -qx "$f" ~/remote.txt || { echo "::error::Ve složce na serveru chybí $f – účet nejspíš nevede do složky hlavního webu. Nic se nenahrálo."; exit 1; }
+          for f in index.html sw.js; do
+            grep -qx "$f" ~/remote.txt || { echo "::error::Ve složce na serveru chybí $f – účet nejspíš nevede do složky kasy. Nic se nenahrálo."; exit 1; }
           done
 
       # Nahraje jen to, co se změnilo od posledního nahrání, a smaže jen soubory smazané v GitHubu.
@@ -57,13 +57,13 @@ jobs:
           cp ~/sftp.lftp ~/upload.lftp
           if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then
             echo "Změny od $prev:"
-            git -c core.quotePath=false diff --no-renames --name-status "$prev" HEAD -- . ':!.github' ':!README.md'
-            git -c core.quotePath=false diff --no-renames --name-only --diff-filter=d "$prev" HEAD -- . ':!.github' ':!README.md' | while IFS= read -r f; do
+            git -c core.quotePath=false diff --no-renames --name-status "$prev" HEAD -- . ':!.github' ':!README.md' ':!api/db.example.php'
+            git -c core.quotePath=false diff --no-renames --name-only --diff-filter=d "$prev" HEAD -- . ':!.github' ':!README.md' ':!api/db.example.php' | while IFS= read -r f; do
               d=$(dirname "$f")
               [ "$d" = . ] || echo "mkdir -pf $(echo "$d" | q)"
               echo "put $(echo "$f" | q) -o $(echo "$f" | q)"
             done >> ~/upload.lftp
-            git -c core.quotePath=false diff --no-renames --name-only --diff-filter=D "$prev" HEAD -- . ':!.github' ':!README.md' | while IFS= read -r f; do
+            git -c core.quotePath=false diff --no-renames --name-only --diff-filter=D "$prev" HEAD -- . ':!.github' ':!README.md' ':!api/db.example.php' | while IFS= read -r f; do
               echo "rm -f $(echo "$f" | q)"
             done >> ~/upload.lftp
           else
@@ -73,7 +73,7 @@ jobs:
               lftp -f ~/ht.lftp
               diff ~/htaccess.server .htaccess && echo ".htaccess je stejný." || echo "::warning::.htaccess na serveru se liší od GitHubu, nechávám ten na serveru."
             fi
-            echo "mirror -R --no-perms --parallel=4 -x ^\\.git/ -x ^\\.github/ -x ^README\\.md\$ -x ^\\.htaccess\$ . ." >> ~/upload.lftp
+            echo "mirror -R --no-perms --parallel=4 -x ^\\.git/ -x ^\\.github/ -x ^README\\.md\$ -x ^api/db\\.example\\.php\$ -x ^\\.htaccess\$ . ." >> ~/upload.lftp
           fi
           echo "{\"commit\":\"$GITHUB_SHA\"}" > ~/version.json
           echo "put $HOME/version.json -o version.json" >> ~/upload.lftp
@@ -82,8 +82,8 @@ jobs:
       - name: Kontrola, že je nová verze na webu
         run: |
           for i in 1 2 3 4 5 6; do
-            live=$(curl -fsS -m 20 "https://www.sdhbor.cz/version.json?v=$GITHUB_SHA-$i" || true)
+            live=$(curl -fsS -m 20 "https://kasa.sdhbor.cz/version.json?v=$GITHUB_SHA-$i" || true)
             case "$live" in *"$GITHUB_SHA"*) echo "Nová verze je na webu."; exit 0;; esac
             sleep 10
           done
-          echo "::warning::Soubory jsou nahrané, ale novou verzi se na webu nepodařilo ověřit. Zkontroluj web ručně."
+          echo "::warning::Soubory jsou nahrané, ale novou verzi se na webu nepodařilo ověřit. Zkontroluj web ručně (dokud DNS míří na starý server, je to v pořádku)."
