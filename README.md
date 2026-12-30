@@ -22,4 +22,4 @@ https://www.sdhbor.cz/version.json. Změny se dělají vždy v GitHubu, ne ručn
 ## Nová akce nebo soutěž
 
 Stránka podle existující, záznam v `akce.html` (pole `all`) nebo `souteze.html` (`allResults`),
-případně karta v Novinkách na úvodu a adresa v `sitemap.xml`. Fotky zmenšit pod 300 kB (max. 1280 px).
+případně karta v Novinkách na úvodu (miniatura 800 px široká jako `<n>-card.jpg`) a adresa v `sitemap.xml`. Fotky zmenšit pod 300 kB (max. 1280 px).
