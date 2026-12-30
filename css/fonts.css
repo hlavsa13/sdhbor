@@ -1,0 +1,4 @@
+/* Vlastní písma (bez Google Fonts): Oswald, Inter, JetBrains Mono – latinka včetně češtiny. Licence SIL OFL, viz fonts/OFL-*.txt */
+@font-face{font-family:'Oswald';font-style:normal;font-weight:500 700;font-display:swap;src:url('../fonts/oswald.woff') format('woff');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 600;font-display:swap;src:url('../fonts/inter.woff') format('woff');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 600;font-display:swap;src:url('../fonts/jetbrains-mono.woff') format('woff');}
