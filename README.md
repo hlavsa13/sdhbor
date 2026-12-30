@@ -1,30 +1,25 @@
-# SDH Bor u Sedlčan — redesign webu
+# SDH Bor u Sedlčan – web sdhbor.cz
 
-Statické HTML stránky, připravené k nahrání do GitHub repozitáře (např. přes GitHub Pages).
+Statické HTML stránky bez buildu. Veřejná adresa: https://sdhbor.cz/
 
-## Soubory
+## Nahrávání
 
-- `index.html` — Úvod
-- `historie.html` — Historie sboru a obce
-- `clenove.html` — Seznam členů (s filtrem podle kategorie)
-- `souteze.html` — Výsledky soutěží (s filtrem podle roku)
-- `akce.html` — Akce a brigády
+Push do větve `main` spustí GitHub Actions „Nahrání na Wedos“ (`.github/workflows/deploy.yml`),
+které přes SFTP nahraje změněné soubory na VEDOS.hosting a ověří novou verzi na
+https://www.sdhbor.cz/version.json. Změny se dělají vždy v GitHubu, ne ručně na serveru.
 
-## Jak nahrát na GitHub Pages
+- `index.html` a `clenove.html` workflow kontroluje na serveru, proto je nepřejmenovávat.
+- Nahrazenou fotku uložit pod novým názvem, u CSS a JS zvýšit číslo v `?v=`
+  (prohlížeče a ochrana VEDOS si soubory pamatují až 30 dní).
+- `.github` a `README.md` se na server nenahrávají.
 
-1. Vytvoř nový repozitář na GitHubu (nebo použij existující).
-2. Nahraj obsah této složky do kořene repozitáře (nebo do složky `/docs`).
-3. V nastavení repozitáře (Settings → Pages) zapni GitHub Pages pro danou větev/složku.
-4. Web pak poběží na `https://<uživatel>.github.io/<repozitář>/`.
+## Struktura
 
-## Poznámky
+- `index.html`, `historie.html`, `clenove.html`, `souteze.html`, `akce.html`, `kronika.html`, `jednaci-kniha.html`, `404.html`
+- stránky jednotlivých akcí a soutěží (`<název>-<rok>.html`), fotky v `images/<název>-<rok>/`
+- `css/`, `js/`, `images/logo/`, `sitemap.xml`, `robots.txt`
 
-- Fonty (Oswald, Inter, JetBrains Mono) se načítají z Google Fonts přes `<link>` v hlavičce každé stránky — funguje bez dalšího nastavení.
-- Filtry na stránkách Soutěže a Členové jsou čistý JavaScript bez závislostí — fungují i staticky, bez buildu.
-- Fotografie sboru a mapa obce jsou zatím označené placeholdery (`[DOBOVÁ FOTOGRAFIE SBORU]`, `[MAPA / FOTO OBCE BOR]`) — je potřeba je nahradit skutečnými obrázky.
+## Nová akce nebo soutěž
 
-## Struktura obrázků
-
-Každá detailní stránka soutěže nebo akce má vlastní složku `images/<název-stránky>/` (název odpovídá souboru HTML bez přípony, např. `images/zelezny-srot-2018/` pro `zelezny-srot-2018.html`). Obrázky úvodní stránky jsou ve složce `images/uvod/`.
-
-Prázdné složky obsahují soubor `SEM-FOTKY.txt`, aby je GitHub zachoval (prázdné složky neukládá). Po přidání fotek ho lze smazat.
+Stránka podle existující, záznam v `akce.html` (pole `all`) nebo `souteze.html` (`allResults`),
+případně karta v Novinkách na úvodu a adresa v `sitemap.xml`. Fotky zmenšit pod 300 kB (max. 1280 px).
