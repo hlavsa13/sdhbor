@@ -38,3 +38,22 @@ img{max-width:100%;}
   h2{font-size:27px !important;line-height:1.15 !important;}
   h2.kr-num{font-size:44px !important;}
 }
+
+/* Přístupnost – kontrast, zaměření klávesnicí, přeskočení na obsah (v2) */
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:1000;background:#E7A652;color:#0A121D;padding:10px 16px;font-weight:600;font-size:15px;border-radius:2px;}
+.skip-link:focus{left:8px;}
+a:focus-visible,button:focus-visible,.chip:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #0A121D;outline-offset:2px;box-shadow:0 0 0 2px #E7A652;}
+/* Okrový text na světlém pozadí – tmavší odstín (kontrast min. 4,5 : 1) */
+section[style*="background:var(--ivory)"] .section-label:not(.plate *),
+section[style*="background:var(--sand)"] .section-label:not(.plate *),
+.card .section-label,
+section[style*="background:var(--ivory)"] .tag:not(.plate *),
+section[style*="background:var(--sand)"] .tag:not(.plate *),
+.card .tag,
+section[style*="background:var(--ivory)"] [style*="color:var(--ochre-500)"]:not(.plate *),
+section[style*="background:var(--sand)"] [style*="color:var(--ochre-500)"]:not(.plate *),
+.card [style*="color:var(--ochre-500)"],
+.jk-meta,.jk-ms-y,.kr-num,.year-col{color:#8A5208 !important;}
+/* Větší klikací plochy odkazů */
+footer a,a[href^="mailto:"]{display:inline-block;padding:7px 0;}
+a[style*="border-bottom:2px solid var(--ochre-500)"]{padding-top:8px !important;padding-bottom:4px !important;}

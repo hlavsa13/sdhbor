@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- /SEO -->
 <link rel="icon" type="image/png" href="images/logo/favicon.png">
-<link rel="stylesheet" href="css/mobile.css">
+<link rel="stylesheet" href="css/mobile.css?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +60,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#obsah">Přeskočit na obsah</a>
 
 <div style="width:100%;min-height:100vh;background:var(--ivory);display:flex;flex-direction:column;">
 
@@ -93,6 +94,7 @@
       </nav>
     </div>
   </header>
+  <div id="obsah" tabindex="-1"></div>
 
   <!-- Page header -->
   <section style="width:100%;background:var(--navy-900);">
@@ -213,7 +215,7 @@
     if (filtered.length === 0) {
       var empty = document.createElement('div');
       empty.className = 'mono';
-      empty.style.cssText = 'color:#7A6E58;font-size:13px;padding:24px 0;';
+      empty.style.cssText = 'color:#6B6049;font-size:13px;padding:24px 0;';
       empty.textContent = 'Pro zvolený rok nejsou žádné záznamy.';
       list.appendChild(empty);
       return;
@@ -230,7 +232,7 @@
         '<span class="mono year-col" style="color:' + yearColor + ';font-size:14px;">' + escapeHtml(r.yearLabel) + '</span>' +
         '<div class="result-content">' +
           '<span style="font-weight:600;font-size:15px;">' + escapeHtml(r.title) + '</span>' +
-          '<span style="font-size:13px;color:#7A6E58;">' + escapeHtml(r.desc) + '</span>' +
+          '<span style="font-size:13px;color:#6B6049;">' + escapeHtml(r.desc) + '</span>' +
           ((r.detail || r.video) ? '<div style="display:flex;gap:14px;margin-top:2px;">' +
             (r.detail ? '<a href="' + r.detail + '" class="mono" style="color:var(--navy-900);font-size:12px;font-weight:600;border-bottom:1px solid var(--navy-900);">Detail \u2192</a>' : '') +
             (r.video ? '<a href="' + r.video + '" target="_blank" rel="noopener" class="mono" style="color:var(--ochre-500);font-size:12px;font-weight:600;">\u25B6 Video</a>' : '') +
