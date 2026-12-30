@@ -1,25 +1,89 @@
 name: Nahrání na Wedos
+
 on:
   push:
-    branches:
-      - main # Tady zkontroluj, jestli se tvoje hlavní větev jmenuje "main" nebo "master"
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   web-deploy:
     name: Deploy
     runs-on: ubuntu-latest
     steps:
-    - name: 🚚 Get latest code
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-    - name: 📂 Sync files
-      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-      with:
-        server: ${{ secrets.FTP_SERVER }}
-        username: ${{ secrets.FTP_USERNAME }}
-        password: ${{ secrets.FTP_PASSWORD }}
-        # Cesta na Wedosu je obvykle /www/domains/tvojedomena.cz/
-        # Pokud nahráváš jen do /www/, uprav to níže:
-        server-dir: /www/domains/sdhbor.cz/ 
-        # Pokud máš soubory v kořenovém adresáři na GitHubu, nech ./
-        local-dir: ./
+      # Ověří přihlášení a že účet vede do složky hlavního webu
+      - name: Kontrola SFTP
+        env:
+          SFTP_KEY: ${{ secrets.SFTP_KEY }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SFTP_KEY" | tr -d '\r' > ~/.ssh/web
+          chmod 600 ~/.ssh/web
+          printf '%s\n' "$SFTP_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/web_hosts
+          cat > ~/sftp.lftp <<LFTP
+          set cmd:fail-exit yes
+          set xfer:clobber yes
+          set net:max-retries 3
+          set net:timeout 30
+          set sftp:auto-confirm no
+          set sftp:connect-program "ssh -a -x -i $HOME/.ssh/web -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/web_hosts"
+          open -p 22 -u w1132809-zee24e3abe3-web, sftp://sftp.vedos.hosting
+          LFTP
+          (cat ~/sftp.lftp; echo "cls -1a") > ~/check.lftp
+          lftp -f ~/check.lftp > ~/remote.txt
+          for f in index.html clenove.html; do
+            grep -qx "$f" ~/remote.txt || { echo "::error::Ve složce na serveru chybí $f – účet nejspíš nevede do složky hlavního webu. Nic se nenahrálo."; exit 1; }
+          done
+
+      # Nahraje jen to, co se změnilo od posledního nahrání, a smaže jen soubory smazané v GitHubu.
+      # Napoprvé nahraje všechno kromě .htaccess (ten mohl VEDOS při přesunu upravit).
+      - name: Upload na Wedos přes SFTP
+        run: |
+          prev=""
+          if grep -qx version.json ~/remote.txt; then
+            (cat ~/sftp.lftp; echo "cat version.json") > ~/prev.lftp
+            prev=$(lftp -f ~/prev.lftp | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          fi
+          q() { sed 's/[\\"]/\\&/g; s/.*/"&"/'; }
+          cp ~/sftp.lftp ~/upload.lftp
+          if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then
+            echo "Změny od $prev:"
+            git -c core.quotePath=false diff --no-renames --name-status "$prev" HEAD -- . ':!.github' ':!README.md'
+            git -c core.quotePath=false diff --no-renames --name-only --diff-filter=d "$prev" HEAD -- . ':!.github' ':!README.md' | while IFS= read -r f; do
+              d=$(dirname "$f")
+              [ "$d" = . ] || echo "mkdir -pf $(echo "$d" | q)"
+              echo "put $(echo "$f" | q) -o $(echo "$f" | q)"
+            done >> ~/upload.lftp
+            git -c core.quotePath=false diff --no-renames --name-only --diff-filter=D "$prev" HEAD -- . ':!.github' ':!README.md' | while IFS= read -r f; do
+              echo "rm -f $(echo "$f" | q)"
+            done >> ~/upload.lftp
+          else
+            echo "První nahrání – posílá se celý web."
+            if grep -qx .htaccess ~/remote.txt; then
+              (cat ~/sftp.lftp; echo "get .htaccess -o $HOME/htaccess.server") > ~/ht.lftp
+              lftp -f ~/ht.lftp
+              diff ~/htaccess.server .htaccess && echo ".htaccess je stejný." || echo "::warning::.htaccess na serveru se liší od GitHubu, nechávám ten na serveru."
+            fi
+            echo "mirror -R --no-perms --parallel=4 -x ^\\.git/ -x ^\\.github/ -x ^README\\.md\$ -x ^\\.htaccess\$ . ." >> ~/upload.lftp
+          fi
+          echo "{\"commit\":\"$GITHUB_SHA\"}" > ~/version.json
+          echo "put $HOME/version.json -o version.json" >> ~/upload.lftp
+          lftp -f ~/upload.lftp
+
+      - name: Kontrola, že je nová verze na webu
+        run: |
+          for i in 1 2 3 4 5 6; do
+            live=$(curl -fsS -m 20 "https://www.sdhbor.cz/version.json?v=$GITHUB_SHA-$i" || true)
+            case "$live" in *"$GITHUB_SHA"*) echo "Nová verze je na webu."; exit 0;; esac
+            sleep 10
+          done
+          echo "::warning::Soubory jsou nahrané, ale novou verzi se na webu nepodařilo ověřit. Zkontroluj web ručně."
